@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Daily Gilburn Data</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --card: #1a2027;
+    --card-2: #232a33;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #3fb950;
+    --accent-2: #2ea043;
+    --warn: #d29922;
+    --danger: #f85149;
+    --border: #30363d;
+    --trial: #3fb950;
+    --control: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { padding: 16px; padding-bottom: 100px; max-width: 720px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .tabs { display: flex; gap: 4px; background: var(--card); padding: 4px; border-radius: 10px; margin-bottom: 16px; }
+  .tab { flex: 1; padding: 10px; text-align: center; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--muted); user-select: none; }
+  .tab.active { background: var(--card-2); color: var(--text); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .row.full { grid-template-columns: 1fr; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select, textarea {
+    width: 100%; padding: 12px; background: var(--card-2); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-size: 16px; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  textarea { min-height: 80px; resize: vertical; }
+  .pen-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pen-btn {
+    padding: 14px; border: 2px solid var(--border); background: var(--card-2); border-radius: 10px;
+    color: var(--text); font-size: 16px; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .pen-btn.active.trial { border-color: var(--trial); background: rgba(63,185,80,0.15); }
+  .pen-btn.active.control { border-color: var(--control); background: rgba(88,166,255,0.15); }
+  .stepper { display: flex; align-items: center; gap: 0; }
+  .stepper button {
+    width: 44px; height: 44px; border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+    font-size: 20px; font-weight: 600; cursor: pointer; border-radius: 8px;
+  }
+  .stepper input { text-align: center; border-radius: 0; margin: 0 -1px; }
+  .stepper button:first-child { border-radius: 8px 0 0 8px; margin-right: -1px; }
+  .stepper button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+  .stepper input { border-radius: 0; }
+  .yesno { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .yesno button {
+    padding: 12px; border: 2px solid var(--border); background: var(--card-2); color: var(--text);
+    border-radius: 8px; font-size: 15px; cursor: pointer;
+  }
+  .yesno button.active.yes { border-color: var(--accent); background: rgba(63,185,80,0.15); }
+  .yesno button.active.no { border-color: var(--muted); background: rgba(139,148,158,0.15); }
+  .submit {
+    width: 100%; padding: 16px; background: var(--accent); color: #0d1117; border: none;
+    border-radius: 10px; font-size: 17px; font-weight: 600; cursor: pointer; margin-top: 8px;
+  }
+  .submit:hover { background: var(--accent-2); }
+  .submit:disabled { opacity: 0.5; cursor: not-allowed; }
+  .weather-card { background: var(--card-2); padding: 12px; border-radius: 8px; font-size: 13px; color: var(--muted); }
+  .weather-card .vals { color: var(--text); font-size: 14px; margin-top: 4px; }
+  .toast {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #0d1117; padding: 12px 20px; border-radius: 8px;
+    font-weight: 600; box-shadow: 0 4px 20px rgba(0,0,0,0.4); opacity: 0; transition: opacity 0.3s;
+    z-index: 1000;
+  }
+  .toast.show { opacity: 1; }
+  .toast.error { background: var(--danger); color: white; }
+  .entry { padding: 12px; background: var(--card-2); border-radius: 8px; margin-bottom: 8px; font-size: 13px; }
+  .entry .head { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill.trial { background: rgba(63,185,80,0.2); color: var(--trial); }
+  .pill.control { background: rgba(88,166,255,0.2); color: var(--control); }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+  .section-title { font-size: 13px; color: var(--muted); margin: 16px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  .hide { display: none; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .photo-btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px;
+    background: var(--card-2); border: 1px dashed var(--border); border-radius: 8px;
+    cursor: pointer; font-size: 15px; color: var(--text); user-select: none;
+  }
+  .photo-btn span { font-size: 20px; }
+  .photo-preview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .photo-preview:empty { display: none; }
+  .thumb { position: relative; aspect-ratio: 1/1; border-radius: 8px; overflow: hidden; background: var(--card-2); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb .x {
+    position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.7); color: white;
+    width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; cursor: pointer; line-height: 1;
+  }
+  .thumb .sz { position: absolute; bottom: 4px; left: 4px; background: rgba(0,0,0,0.7); color: white; font-size: 10px; padding: 2px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Daily Gilburn Data</h1>
+    <div class="sub" id="date-sub"></div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-tab="daily">Daily</div>
+  <div class="tab" data-tab="mob">New Mob</div>
+  <div class="tab" data-tab="recent">Recent</div>
+</div>
+
+<!-- DAILY ENTRY -->
+<div id="tab-daily">
+  <div class="card">
+    <label>Pen</label>
+    <div class="pen-toggle">
+      <button class="pen-btn trial active" data-pen="Trial">Trial (with device)</button>
+      <button class="pen-btn control" data-pen="Control">Control</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>Date</label>
+        <input type="date" id="date" />
+      </div>
+      <div>
+        <label>Operator</label>
+        <input type="text" id="operator" placeholder="Your name" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" style="margin-top:0">Water</div>
+    <div class="row">
+      <div>
+        <label>Meter reading (L)</label>
+        <input type="number" id="water_meter" inputmode="decimal" step="1" placeholder="e.g. 12450" />
+        <div class="hint">Cumulative — we calc daily use later</div>
+      </div>
+      <div>
+        <label>TDS reading (ppm)</label>
+        <input type="number" id="tds" inputmode="decimal" step="1" placeholder="Optional" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Trough cleaned today?</label>
+        <div class="yesno" data-field="trough_cleaned">
+          <button data-val="Yes">Yes</button>
+          <button data-val="No" class="active no">No</button>
+        </div>
+      </div>
+      <div>
+        <label>Trough condition</label>
+        <select id="trough_condition">
+          <option value="Clean">Clean</option>
+          <option value="Slight build-up">Slight build-up</option>
+          <option value="Dirty">Dirty</option>
+          <option value="Needs treatment">Needs treatment</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" style="margin-top:0">Feed</div>
+    <div class="row">
+      <div>
+        <label>Buckets fed today</label>
+        <div class="stepper">
+          <button onclick="step('buckets',-0.5)">−</button>
+          <input type="number" id="buckets" inputmode="decimal" step="0.5" value="0" />
+          <button onclick="step('buckets',0.5)">+</button>
+        </div>
+      </div>
+      <div>
+        <label>Est. kg / bucket</label>
+        <input type="number" id="kg_per_bucket" inputmode="decimal" step="50" value="1800" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Straw bales fed</label>
+        <div class="stepper">
+          <button onclick="step('bales',-1)">−</button>
+          <input type="number" id="bales" inputmode="numeric" step="1" value="0" />
+          <button onclick="step('bales',1)">+</button>
+        </div>
+      </div>
+      <div>
+        <label>Ration / notes</label>
+        <input type="text" id="ration_note" placeholder="e.g. standard mix" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" style="margin-top:0">Health</div>
+    <div class="row">
+      <div>
+        <label>Mortalities</label>
+        <div class="stepper">
+          <button onclick="step('mortalities',-1)">−</button>
+          <input type="number" id="mortalities" inputmode="numeric" step="1" value="0" />
+          <button onclick="step('mortalities',1)">+</button>
+        </div>
+      </div>
+      <div>
+        <label>Sick / pulled</label>
+        <div class="stepper">
+          <button onclick="step('morbidities',-1)">−</button>
+          <input type="number" id="morbidities" inputmode="numeric" step="1" value="0" />
+          <button onclick="step('morbidities',1)">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="row full">
+      <div>
+        <label>Health notes</label>
+        <input type="text" id="health_notes" placeholder="Symptoms, treatments, tag numbers..." />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" style="margin-top:0">OptiWay</div>
+    <div class="row">
+      <div>
+        <label>OptiWay in this pen?</label>
+        <div class="yesno" data-field="optiway_in_pen">
+          <button data-val="Yes">Yes</button>
+          <button data-val="No" class="active no">No</button>
+        </div>
+      </div>
+      <div>
+        <label>OptiWay session ID</label>
+        <input type="text" id="optiway_session" placeholder="Optional" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Observations / notes</label>
+    <textarea id="notes" placeholder="Anything unusual — behaviour, water level, conditions..."></textarea>
+  </div>
+
+  <div class="card">
+    <label>Photos</label>
+    <div class="photo-controls">
+      <label class="photo-btn" for="photo-input">
+        <span>📷</span> Take / choose photos
+      </label>
+      <input type="file" id="photo-input" accept="image/*" capture="environment" multiple style="display:none" />
+    </div>
+    <div id="photo-preview" class="photo-preview"></div>
+    <div class="hint" id="photo-hint">Tap to add — compressed before upload. Up to 6 per entry.</div>
+  </div>
+
+  <div class="card">
+    <label>Weather (auto)</label>
+    <div class="weather-card" id="weather">Loading…</div>
+  </div>
+
+  <button class="submit" id="submit-daily">Save daily entry</button>
+</div>
+
+<!-- NEW MOB -->
+<div id="tab-mob" class="hide">
+  <div class="card">
+    <label>Pen</label>
+    <div class="pen-toggle" id="mob-pen-toggle">
+      <button class="pen-btn trial active" data-pen="Trial">Trial</button>
+      <button class="pen-btn control" data-pen="Control">Control</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>Induction date</label>
+        <input type="date" id="mob_date" />
+      </div>
+      <div>
+        <label>Head count</label>
+        <input type="number" id="mob_head" inputmode="numeric" step="1" placeholder="e.g. 200" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Avg induction weight (kg)</label>
+        <input type="number" id="mob_weight" inputmode="decimal" step="1" placeholder="e.g. 320" />
+      </div>
+      <div>
+        <label>Origin / vendor</label>
+        <input type="text" id="mob_origin" placeholder="Where from" />
+      </div>
+    </div>
+    <div class="row full">
+      <div>
+        <label>Notes</label>
+        <textarea id="mob_notes" placeholder="Genetics, conditions on arrival, anything noteworthy..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <button class="submit" id="submit-mob">Save mob</button>
+</div>
+
+<!-- RECENT -->
+<div id="tab-recent" class="hide">
+  <div class="card" id="recent-list">
+    <div class="empty">Loading recent entries…</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===== CONFIGURE THIS =====
+  // Paste your Google Apps Script Web App URL here after deploying
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwQpym6CWHdl0_l5Q--IUKtomBYniKJU6EanG8YSt1QvnvjCaaBbjGlwx_-DU30-6Py/exec";
+  // Gilburn location (rough — adjust if needed)
+  const LAT = -36.95;
+  const LON = 144.30;
+  // ==========================
+
+  // State
+  const state = {
+    pen: "Trial",
+    trough_cleaned: "No",
+    optiway_in_pen: "No",
+    mob_pen: "Trial",
+    weather: null,
+    photos: [], // array of { dataUrl, size }
+  };
+  const MAX_PHOTOS = 6;
+
+  // Init date
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('date').value = today;
+  document.getElementById('mob_date').value = today;
+  document.getElementById('date-sub').textContent = new Date().toLocaleDateString('en-AU', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  // Restore operator name
+  const savedOp = localStorage.getItem('dgd_operator');
+  if (savedOp) document.getElementById('operator').value = savedOp;
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      const tab = t.dataset.tab;
+      document.getElementById('tab-daily').classList.toggle('hide', tab !== 'daily');
+      document.getElementById('tab-mob').classList.toggle('hide', tab !== 'mob');
+      document.getElementById('tab-recent').classList.toggle('hide', tab !== 'recent');
+      if (tab === 'recent') loadRecent();
+    });
+  });
+
+  // Pen toggle (daily)
+  document.querySelectorAll('#tab-daily .pen-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#tab-daily .pen-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.pen = b.dataset.pen;
+    });
+  });
+
+  // Pen toggle (mob)
+  document.querySelectorAll('#mob-pen-toggle .pen-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#mob-pen-toggle .pen-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.mob_pen = b.dataset.pen;
+    });
+  });
+
+  // Yes/No toggles
+  document.querySelectorAll('.yesno').forEach(g => {
+    g.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        g.querySelectorAll('button').forEach(x => { x.classList.remove('active','yes','no'); });
+        b.classList.add('active', b.dataset.val === 'Yes' ? 'yes' : 'no');
+        state[g.dataset.field] = b.dataset.val;
+      });
+    });
+  });
+
+  // Steppers
+  window.step = function(id, delta) {
+    const el = document.getElementById(id);
+    const v = parseFloat(el.value) || 0;
+    const nv = Math.max(0, v + delta);
+    el.value = (id === 'buckets') ? nv.toFixed(1).replace(/\.0$/,'') : nv;
+  };
+
+  // Photo handling
+  async function compressImage(file, maxDim = 1600, quality = 0.82) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const w = Math.round(bitmap.width * scale);
+    const h = Math.round(bitmap.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+    return await new Promise(resolve => {
+      canvas.toBlob(b => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ dataUrl: reader.result, size: b.size });
+        reader.readAsDataURL(b);
+      }, 'image/jpeg', quality);
+    });
+  }
+
+  function renderPhotos() {
+    const wrap = document.getElementById('photo-preview');
+    wrap.innerHTML = state.photos.map((p, i) => `
+      <div class="thumb">
+        <img src="${p.dataUrl}" alt="" />
+        <div class="x" data-i="${i}">✕</div>
+        <div class="sz">${(p.size/1024).toFixed(0)}KB</div>
+      </div>
+    `).join('');
+    wrap.querySelectorAll('.x').forEach(el => {
+      el.addEventListener('click', e => {
+        const i = parseInt(e.target.dataset.i, 10);
+        state.photos.splice(i, 1);
+        renderPhotos();
+      });
+    });
+    document.getElementById('photo-hint').textContent =
+      state.photos.length ? `${state.photos.length}/${MAX_PHOTOS} attached` : `Tap to add — compressed before upload. Up to ${MAX_PHOTOS} per entry.`;
+  }
+
+  document.getElementById('photo-input').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    const room = MAX_PHOTOS - state.photos.length;
+    if (room <= 0) { toast(`Max ${MAX_PHOTOS} photos`, true); e.target.value = ''; return; }
+    const hint = document.getElementById('photo-hint');
+    hint.textContent = 'Compressing…';
+    for (const f of files.slice(0, room)) {
+      try {
+        const compressed = await compressImage(f);
+        state.photos.push(compressed);
+      } catch (err) {
+        toast('Image failed: ' + err.message, true);
+      }
+    }
+    renderPhotos();
+    e.target.value = '';
+  });
+
+  // Weather (Open-Meteo, no API key)
+  async function loadWeather(dateStr) {
+    const el = document.getElementById('weather');
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max&past_days=7&forecast_days=1&timezone=Australia%2FSydney`;
+      const r = await fetch(url);
+      const data = await r.json();
+      const idx = data.daily.time.indexOf(dateStr);
+      if (idx === -1) { el.textContent = 'No weather data for this date'; return; }
+      const max = data.daily.temperature_2m_max[idx];
+      const min = data.daily.temperature_2m_min[idx];
+      const rain = data.daily.precipitation_sum[idx];
+      const wind = data.daily.windspeed_10m_max[idx];
+      state.weather = { max, min, rain, wind };
+      el.innerHTML = `<div>Gilburn — ${dateStr}</div><div class="vals">${min}–${max}°C · ${rain}mm rain · ${wind} km/h wind</div>`;
+    } catch (e) {
+      el.textContent = 'Weather unavailable (offline?)';
+      state.weather = null;
+    }
+  }
+  loadWeather(today);
+  document.getElementById('date').addEventListener('change', e => loadWeather(e.target.value));
+
+  // Toast
+  function toast(msg, isError) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.toggle('error', !!isError);
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // POST helper — uses no-cors form-encoded to dodge CORS preflight
+  async function postToScript(payload) {
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("PASTE")) {
+      throw new Error("Apps Script URL not configured. Edit index.html.");
+    }
+    const fd = new FormData();
+    fd.append('payload', JSON.stringify(payload));
+    const r = await fetch(APPS_SCRIPT_URL, { method: 'POST', body: fd });
+    return r.json();
+  }
+
+  // Submit daily
+  document.getElementById('submit-daily').addEventListener('click', async () => {
+    const btn = document.getElementById('submit-daily');
+    const operator = document.getElementById('operator').value.trim();
+    if (!operator) { toast('Enter your name', true); return; }
+    localStorage.setItem('dgd_operator', operator);
+
+    const payload = {
+      type: 'daily',
+      date: document.getElementById('date').value,
+      pen: state.pen,
+      operator,
+      water_meter_L: numOrNull('water_meter'),
+      tds_ppm: numOrNull('tds'),
+      trough_cleaned: state.trough_cleaned,
+      trough_condition: document.getElementById('trough_condition').value,
+      buckets: numOrNull('buckets'),
+      kg_per_bucket: numOrNull('kg_per_bucket'),
+      feed_kg_est: (parseFloat(document.getElementById('buckets').value)||0) * (parseFloat(document.getElementById('kg_per_bucket').value)||0),
+      bales: numOrNull('bales'),
+      ration_note: document.getElementById('ration_note').value,
+      mortalities: numOrNull('mortalities'),
+      morbidities: numOrNull('morbidities'),
+      health_notes: document.getElementById('health_notes').value,
+      optiway_in_pen: state.optiway_in_pen,
+      optiway_session: document.getElementById('optiway_session').value,
+      notes: document.getElementById('notes').value,
+      weather_max_c: state.weather ? state.weather.max : null,
+      weather_min_c: state.weather ? state.weather.min : null,
+      weather_rain_mm: state.weather ? state.weather.rain : null,
+      weather_wind_kmh: state.weather ? state.weather.wind : null,
+      photos: state.photos.map(p => p.dataUrl),
+      submitted_at: new Date().toISOString(),
+    };
+
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    try {
+      const res = await postToScript(payload);
+      if (res.ok) {
+        toast('Saved ✓');
+        resetDaily();
+      } else throw new Error(res.error || 'Unknown error');
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save daily entry';
+    }
+  });
+
+  // Submit mob
+  document.getElementById('submit-mob').addEventListener('click', async () => {
+    const btn = document.getElementById('submit-mob');
+    const payload = {
+      type: 'mob',
+      date: document.getElementById('mob_date').value,
+      pen: state.mob_pen,
+      head_count: numOrNull('mob_head'),
+      avg_induction_weight_kg: numOrNull('mob_weight'),
+      origin: document.getElementById('mob_origin').value,
+      notes: document.getElementById('mob_notes').value,
+      submitted_at: new Date().toISOString(),
+    };
+    if (!payload.head_count) { toast('Head count required', true); return; }
+
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const res = await postToScript(payload);
+      if (res.ok) {
+        toast('Mob saved ✓');
+        ['mob_head','mob_weight','mob_origin','mob_notes'].forEach(id => document.getElementById(id).value='');
+      } else throw new Error(res.error || 'Unknown error');
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Save mob';
+    }
+  });
+
+  function numOrNull(id) {
+    const v = document.getElementById(id).value;
+    if (v === '' || v === null) return null;
+    const n = parseFloat(v);
+    return isNaN(n) ? null : n;
+  }
+
+  function resetDaily() {
+    ['water_meter','tds','ration_note','health_notes','optiway_session','notes'].forEach(id => document.getElementById(id).value='');
+    ['buckets','bales','mortalities','morbidities'].forEach(id => document.getElementById(id).value='0');
+    document.getElementById('trough_condition').value = 'Clean';
+    document.querySelectorAll('.yesno').forEach(g => {
+      g.querySelectorAll('button').forEach((b,i) => {
+        b.classList.remove('active','yes','no');
+        if (i === 1) b.classList.add('active','no');
+      });
+    });
+    state.trough_cleaned = 'No';
+    state.optiway_in_pen = 'No';
+    state.photos = [];
+    renderPhotos();
+  }
+
+  // Recent
+  async function loadRecent() {
+    const list = document.getElementById('recent-list');
+    list.innerHTML = '<div class="empty">Loading…</div>';
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("PASTE")) {
+      list.innerHTML = '<div class="empty">Configure Apps Script URL first</div>';
+      return;
+    }
+    try {
+      const r = await fetch(APPS_SCRIPT_URL + '?action=recent');
+      const data = await r.json();
+      if (!data.entries || !data.entries.length) {
+        list.innerHTML = '<div class="empty">No entries yet</div>';
+        return;
+      }
+      list.innerHTML = data.entries.map(e => `
+        <div class="entry">
+          <div class="head">
+            <strong>${e.date || ''}</strong>
+            <span class="pill ${(e.pen||'').toLowerCase()}">${e.pen || e.type || ''}</span>
+          </div>
+          <div>${e.type === 'mob' ? `Mob inducted — ${e.head_count} head @ ${e.avg_induction_weight_kg}kg from ${e.origin||'?'}` :
+            `Water: ${e.water_meter_L ?? '–'} L · Feed: ${e.buckets ?? 0} buckets · Mort: ${e.mortalities ?? 0} · Sick: ${e.morbidities ?? 0}`}</div>
+          ${e.notes ? `<div style="color:var(--muted);margin-top:4px">${e.notes}</div>` : ''}
+        </div>
+      `).join('');
+    } catch (e) {
+      list.innerHTML = `<div class="empty">Error loading: ${e.message}</div>`;
+    }
+  }
+</script>
+
+</body>
+</html>
